@@ -5,3 +5,5 @@ __pycache__/
 dataset.csv
 train.csv
 test.csv
+resultats_llm_*.csv
+mistral-usage*.csv

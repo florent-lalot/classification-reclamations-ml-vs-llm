@@ -4,62 +4,44 @@ Projet de la formation **Développeur IA** (OpenClassrooms).
 
 ## Contexte
 
-ZenAssist, éditeur d'une plateforme SaaS de suivi de réclamations clients, souhaite **étiqueter automatiquement** chaque réclamation par produit afin de la router vers le bon service de support.
+ZenAssist, éditeur d'une plateforme SaaS de suivi de réclamations clients, veut **étiqueter automatiquement** chaque réclamation par produit pour la router vers le bon service.
 
-Ce projet compare deux approches et aboutit à une recommandation :
+Deux approches sont comparées, sur **les mêmes données de test** et avec **les mêmes métriques** :
 
-- **LLM** : un modèle de langage (Mistral) prédit le produit à partir d'un prompt ;
-- **Machine Learning** : des modèles de classification entraînés sur les réclamations étiquetées.
-
-Les deux approches sont évaluées sur **les mêmes données de test**, avec **les mêmes métriques** : F1 macro (principale), accuracy, F1 pondéré, matrice de confusion, temps de réponse et coût.
+- **LLM** : Mistral prédit le produit à partir d'un prompt ;
+- **Machine Learning** : un modèle entraîné sur les réclamations étiquetées.
 
 ## Structure du projet
 
 ```
 .
 ├── Mission 1 Explorez deux algorithmes de classification/
-│   ├── 01_exploration.ipynb                                        # Étape 1 : analyse et préparation des données
-│   └── 02_evaluation_llm.ipynb                                     # Étape 2 : évaluation de l'approche LLM
-├── Mission 2 Mettez en place l'approche par LLM/                   # Mise en place de l'approche LLM
-├── Mission 3 Mettez en place l'approche par Machine Learning       # Mise en place de l'approche Machine Learning
-├── metriques.py                                                    # Fonction d'évaluation commune aux deux approches
-├── train_sample.csv                                                # 20 réclamations du train pour itérer sur le prompt
-├── test_sample.csv                                                 # 1 000 réclamations du test pour l'évaluation du LLM
+│   ├── 01_exploration.ipynb       # Analyse et préparation des données
+│   ├── 02_evaluation_llm.ipynb    # Évaluation de l'approche LLM
+│   └── 03_evaluation_ml.ipynb     # Évaluation de l'approche Machine Learning
+├── Mission 2 Mettez en place l'approche par LLM/
+├── Mission 3 Mettez en place l'approche par Machine Learning
+├── metriques.py                   # Fonction d'évaluation commune
+├── train_sample.csv               # 20 réclamations pour régler le prompt
+├── test_sample.csv                # 1 000 réclamations de test (LLM et ML)
 ├── .gitignore
 └── README.md
 ```
 
 ## Données
 
-Le fichier `dataset.csv` (≈ 609 Mo) n'est pas versionné sur GitHub.
+`dataset.csv` (≈ 609 Mo) n'est pas versionné :
 
-1. Le télécharger : **(https://s3.eu-west-1.amazonaws.com/course.oc-static.com/projects/2464_D%C3%A9veloppeur_IA/P12/dataset.csv)**
-2. Le placer **à la racine du projet**.
+1. Le télécharger : **[dataset.csv](https://s3.eu-west-1.amazonaws.com/course.oc-static.com/projects/2464_D%C3%A9veloppeur_IA/P12/dataset.csv)**
+2. Le placer à la racine du projet.
 
-Les fichiers `train.csv` et `test.csv` ne sont pas versionnés non plus : ils sont générés par `01_exploration.ipynb`.
+`train.csv`, `test.csv` et les fichiers `resultats_llm_*.csv` ne sont pas versionnés : ils sont générés par les notebooks.
 
-### Préparation des données (étape 1)
-
-| Étape                                                          | Résultat                            |
-| -------------------------------------------------------------- | ----------------------------------- |
-| Dataset d'origine                                              | 1 282 355 réclamations, 15 colonnes |
-| Réclamations avec texte (`Consumer Claim`)                     | 383 564                             |
-| Regroupement des catégories qui se recoupent                   | 18 → 11 classes                     |
-| Suppression de la classe fourre-tout `Other financial service` | 10 classes                          |
-| Suppression des textes contradictoires et des doublons         | 366 507 réclamations                |
-| Split 80/20 stratifié (`random_state=42`)                      | train 293 205 / test 73 302         |
-
-- **Entrée (X)** : `Consumer Claim`, le texte de la réclamation
-- **Cible (y)** : le produit concerné (`Tag`, après regroupement)
+**Préparation :** 1 282 355 réclamations au départ, 383 564 avec texte. Après regroupement des catégories proches (18 → 10), suppression de la classe fourre-tout `Other financial service`, des doublons et des textes contradictoires : **366 507 réclamations**, séparées en train 293 205 / test 73 302 (80/20 stratifié, `random_state=42`).
 
 ## Métriques
 
-Définies dans `metriques.py` (fonction `evaluer`) :
-
-- **F1 macro** : métrique principale, chaque classe pèse autant, ce qui est important avec des classes déséquilibrées ;
-- accuracy et F1 pondéré, en complément ;
-- temps de réponse moyen par réclamation (ms) ;
-- coût estimé pour l'approche LLM.
+Définies dans `metriques.py` : **F1 macro** (principale, chaque classe compte autant), accuracy, F1 pondéré, temps de réponse par réclamation et coût. Un F1 macro hors `Consumer Loan` est aussi donné : cette catégorie n'existe que de 2015 à 2017, aucun modèle ne peut la distinguer de `Vehicle loan or lease`.
 
 ## Installation
 
@@ -77,19 +59,29 @@ MISTRAL_API_KEY=votre_clé
 
 ## Utilisation
 
-1. Exécuter `01_exploration.ipynb` : il génère `train.csv`, `test.csv`, `train_sample.csv` et `test_sample.csv`.
-2. Exécuter `02_evaluation_llm.ipynb` pour l'évaluation du LLM.
-3. Les missions suivantes réutilisent les mêmes fichiers de données et `metriques.py`.
+1. `01_exploration.ipynb` : génère les fichiers de données.
+2. `02_evaluation_llm.ipynb` : à exécuter **cellule par cellule** (les cellules 💰 appellent Mistral et coûtent quelques centimes).
+3. `03_evaluation_ml.ipynb` : gratuit.
 
 ## Résultats
 
-_À compléter à la fin de la mission : tableau comparatif LLM vs Machine Learning (F1 macro, accuracy, temps de réponse, coût) et recommandation finale._
+Sur les **mêmes 1 000 réclamations du test** :
+
+| Mesure                       | LLM (Mistral Small, prompt v4) | ML (TF-IDF + régression logistique) |
+| ---------------------------- | ------------------------------ | ----------------------------------- |
+| Accuracy                     | 0,815                          | **0,839**                           |
+| **F1 macro** (principale)    | 0,624                          | **0,726**                           |
+| F1 macro hors `Consumer Loan`| 0,738                          | **0,751**                           |
+| Temps par réclamation        | 690 ms                         | **0,16 ms**                         |
+| Coût pour 1 000 réclamations | ≈ 0,11 $                       | ≈ 0                                 |
+
+- **Prompt v4** : le prompt de base plus les 5 réclamations les plus proches du train comme exemples. Il a gagné 9 points d'accuracy sur la version simple.
+- **Limites** : sur 1 000 réclamations, la marge d'erreur est d'environ ±2,5 points. L'écart d'accuracy entre les deux approches est donc dans la marge. Les petites classes (15 à 26 réclamations) sont très incertaines.
+
+**Recommandation : le Machine Learning classique.** Précision au moins équivalente, réponse instantanée, coût d'utilisation quasi nul et résultats reproductibles. Le LLM reste un plan B si les catégories changent souvent.
 
 ## Avancement
 
-- [x] Mission 1, étape 1 : analyse exploratoire et préparation des données
-- [ ] Mission 1, étape 2 : évaluation de l'approche LLM
-- [ ] Mission 1, étape 3 : évaluation de l'approche Machine Learning
-- [ ] Mission 1, livrable : diaporama et recommandation
+- [x] Mission 1 : exploration, évaluation LLM, évaluation ML, diaporama et recommandation
 - [ ] Mission 2 : mise en place de l'approche LLM
 - [ ] Mission 3 : mise en place de l'approche Machine Learning

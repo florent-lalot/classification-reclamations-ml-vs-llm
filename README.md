@@ -22,6 +22,7 @@ Deux approches sont comparées, sur **les mêmes données de test** et avec **le
 │   ├── 02_evaluation_llm.ipynb    # Évaluation de l'approche LLM
 │   ├── 03_evaluation_ml.ipynb     # Évaluation de l'approche Machine Learning
 │   └── Presentation_ZenAssist.pptx  # Diaporama pour le client
+├── api.py                         # API FastAPI qui sert le modèle ML
 ├── exporter_modele.py             # Entraîne et exporte le modèle ML
 ├── metriques.py                   # Fonction d'évaluation commune
 ├── requirements.txt               # Dépendances Python
@@ -31,7 +32,7 @@ Deux approches sont comparées, sur **les mêmes données de test** et avec **le
 └── README.md
 ```
 
-L'application ZenAssist (intégration du LLM, puis du ML) est dans un autre dépôt : [dev-ia-P12](https://github.com/florent-lalot/dev-ia-P12).
+L'application ZenAssist (approche LLM, puis approche ML) est dans un autre dépôt : [dev-ia-P12](https://github.com/florent-lalot/dev-ia-P12).
 
 ## Données
 
@@ -68,6 +69,7 @@ MISTRAL_API_KEY=votre_clé
 2. `02_evaluation_llm.ipynb` : à exécuter **cellule par cellule** (les cellules 💰 appellent Mistral et coûtent quelques centimes).
 3. `03_evaluation_ml.ipynb` : gratuit.
 4. `python exporter_modele.py` : entraîne le modèle retenu et écrit `modele.pkl` et `metriques.json` (télécharge `dataset.csv` s'il est absent).
+5. `uvicorn api:app --reload` : lance l'API de prédiction (voir plus bas).
 
 ## Résultats
 
@@ -97,21 +99,37 @@ Le workflow peut aussi être lancé à la main (onglet **Actions**, déclencheur
 
 Un réentraînement peut donner des métriques très légèrement différentes (quelques prédictions sur 1 000) selon la machine. Le modèle de référence est celui de la release.
 
-Charger le modèle (avec la version de scikit-learn indiquée dans `metriques.json`) :
+## API de prédiction
 
-```python
-import pickle
+`api.py` sert le modèle avec FastAPI. Le fichier `modele.pkl` (à télécharger depuis la dernière release, ou généré avec `exporter_modele.py`) est chargé une seule fois au démarrage, depuis la racine du projet ou depuis le chemin donné par la variable d'environnement `MODELE_PATH`.
 
-with open("modele.pkl", "rb") as f:
-    modele = pickle.load(f)
-
-modele.predict(["I was charged a fee on my credit card that I never agreed to."])
+```bash
+uvicorn api:app --reload
 ```
+
+Documentation interactive pour tester : http://127.0.0.1:8000/docs
+
+**`POST /tags`**
+
+```json
+{"user_claim": "In the summer of 2018, I was denied a mortgage loan."}
+```
+
+Réponse :
+
+```json
+{"tag": "Mortgage"}
+```
+
+Une réclamation vide renvoie une erreur 422. Un modèle de classification répond toujours par l'une de ses catégories : un texte incompréhensible reçoit donc quand même une étiquette (un score de confiance, avec `predict_proba`, permettrait de le signaler).
+
+N'ouvrir que des fichiers `pickle` dont l'origine est connue : le chargement d'un fichier malveillant peut exécuter du code.
 
 ## Avancement
 
 - [x] Mission 1 : exploration, évaluation LLM, évaluation ML, diaporama et recommandation
-- [x] Mission 2 : mise en place de l'approche LLM, dans l'application ZenAssist ([dev-ia-P12](https://github.com/florent-lalot/dev-ia-P12))
-- [ ] Mission 3 : mise en place de l'approche Machine Learning
+- [x] Mission 2 : mise en place de l'approche LLM dans l'application ZenAssist ([dev-ia-P12](https://github.com/florent-lalot/dev-ia-P12), tag [`mission-2-llm`](https://github.com/florent-lalot/dev-ia-P12/tree/mission-2-llm))
+- [x] Mission 3 : mise en place de l'approche Machine Learning
   - [x] Étape 1 : export et versionnement du modèle avec GitHub Actions
-  - [ ] Étapes suivantes
+  - [x] Étape 2 : API FastAPI (`POST /tags`)
+  - [x] Étape 3 : l'application ZenAssist appelle l'API ([dev-ia-P12](https://github.com/florent-lalot/dev-ia-P12), branche `main`)

@@ -15,18 +15,23 @@ Deux approches sont comparées, sur **les mêmes données de test** et avec **le
 
 ```
 .
+├── .github/workflows/
+│   └── export-modele.yml          # Export du modèle ML à chaque release
 ├── Mission 1 Explorez deux algorithmes de classification/
 │   ├── 01_exploration.ipynb       # Analyse et préparation des données
 │   ├── 02_evaluation_llm.ipynb    # Évaluation de l'approche LLM
-│   └── 03_evaluation_ml.ipynb     # Évaluation de l'approche Machine Learning
-├── Mission 2 Mettez en place l'approche par LLM/
-├── Mission 3 Mettez en place l'approche par Machine Learning
+│   ├── 03_evaluation_ml.ipynb     # Évaluation de l'approche Machine Learning
+│   └── Presentation_ZenAssist.pptx  # Diaporama pour le client
+├── exporter_modele.py             # Entraîne et exporte le modèle ML
 ├── metriques.py                   # Fonction d'évaluation commune
+├── requirements.txt               # Dépendances Python
 ├── train_sample.csv               # 20 réclamations pour régler le prompt
 ├── test_sample.csv                # 1 000 réclamations de test (LLM et ML)
 ├── .gitignore
 └── README.md
 ```
+
+L'application ZenAssist (intégration du LLM, puis du ML) est dans un autre dépôt : [dev-ia-P12](https://github.com/florent-lalot/dev-ia-P12).
 
 ## Données
 
@@ -48,10 +53,10 @@ Définies dans `metriques.py` : **F1 macro** (principale, chaque classe compte a
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows
-pip install pandas matplotlib scikit-learn ipykernel mistralai python-dotenv
+pip install -r requirements.txt
 ```
 
-Créer un fichier `.env` à la racine (jamais versionné) :
+Pour l'approche LLM, créer un fichier `.env` à la racine (jamais versionné) :
 
 ```
 MISTRAL_API_KEY=votre_clé
@@ -62,6 +67,7 @@ MISTRAL_API_KEY=votre_clé
 1. `01_exploration.ipynb` : génère les fichiers de données.
 2. `02_evaluation_llm.ipynb` : à exécuter **cellule par cellule** (les cellules 💰 appellent Mistral et coûtent quelques centimes).
 3. `03_evaluation_ml.ipynb` : gratuit.
+4. `python exporter_modele.py` : entraîne le modèle retenu et écrit `modele.pkl` et `metriques.json` (télécharge `dataset.csv` s'il est absent).
 
 ## Résultats
 
@@ -80,8 +86,32 @@ Sur les **mêmes 1 000 réclamations du test** :
 
 **Recommandation : le Machine Learning classique.** Précision au moins équivalente, réponse instantanée, coût d'utilisation quasi nul et résultats reproductibles. Le LLM reste un plan B si les catégories changent souvent.
 
+## Modèle ML versionné
+
+Le modèle retenu (TF-IDF + régression logistique) est exporté à chaque **release** par le workflow GitHub Actions `.github/workflows/export-modele.yml`. Les assets de la release contiennent :
+
+- `modele.pkl` : modèle complet au format pickle (TF-IDF + classifieur), qui prédit à partir d'un texte brut ;
+- `metriques.json` : métriques du modèle et version de scikit-learn utilisée.
+
+Le workflow peut aussi être lancé à la main (onglet **Actions**, déclencheur `workflow_dispatch`) : les fichiers sont alors disponibles en artifact du run.
+
+Un réentraînement peut donner des métriques très légèrement différentes (quelques prédictions sur 1 000) selon la machine. Le modèle de référence est celui de la release.
+
+Charger le modèle (avec la version de scikit-learn indiquée dans `metriques.json`) :
+
+```python
+import pickle
+
+with open("modele.pkl", "rb") as f:
+    modele = pickle.load(f)
+
+modele.predict(["I was charged a fee on my credit card that I never agreed to."])
+```
+
 ## Avancement
 
 - [x] Mission 1 : exploration, évaluation LLM, évaluation ML, diaporama et recommandation
-- [ ] Mission 2 : mise en place de l'approche LLM
+- [x] Mission 2 : mise en place de l'approche LLM, dans l'application ZenAssist ([dev-ia-P12](https://github.com/florent-lalot/dev-ia-P12))
 - [ ] Mission 3 : mise en place de l'approche Machine Learning
+  - [x] Étape 1 : export et versionnement du modèle avec GitHub Actions
+  - [ ] Étapes suivantes
